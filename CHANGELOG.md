@@ -4,7 +4,9 @@ What people who use bludcord will notice, newest first.
 
 ## Not released yet
 
-- Glass keeps server folders inside the rail and keeps chat text from obscuring the channel controls and settings.
+- Glass keeps server folders inside the rail. On Windows and macOS, where what is behind a pane is not always blurred, such panes
+  and menus are denser, so that the chat no longer shows through what is written on them.
+- What is behind an open server folder is of one piece in every look.
 - Shortcuts are now off until you turn them on, also Ctrl+K, Ctrl+F and the others there were. Settings has a Keybinds page for
   turning them on and giving them other keys: mute, deafen, camera, sharing a screen, leaving, answering and
   declining a call, search, emoji, GIFs, stickers, pinned messages, and the lists of channels and members. Those for the camera,
