@@ -1,13 +1,13 @@
 /// Calls, forms, commands, searches and what else came later.
 namespace bludcord
 
-test "the Glass rail leaves room for complete rows at both ends" {
+test "the Glass rail fits complete icons at both ends" {
     let room: f32 = 284.0
     let up: f32 = 50.0
     assert !glass_rail_row(up + RIM - 1.0, up, room)
     assert glass_rail_row(up + RIM, up, room)
-    assert glass_rail_row(up + room - RIM - RUNG, up, room)
-    assert !glass_rail_row(up + room - RIM - RUNG + 1.0, up, room)
+    assert glass_rail_row(up + room - RAIL_ICON, up, room)
+    assert !glass_rail_row(up + room - RAIL_ICON + 1.0, up, room)
 }
 
 const NOW: i64 = 1_800_000_000_000

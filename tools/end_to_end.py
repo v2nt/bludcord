@@ -996,7 +996,7 @@ def main():
             wait 500
             click 36 208
             wait 500
-            size 760 480
+            size 760 468
             wait 500
             shot open.png
             wheel 36 365 350
@@ -1010,6 +1010,9 @@ def main():
         from calls import pixels
         _, _, opened = pixels(f"{shots}/glass-open.png")
         _, _, moved = pixels(f"{shots}/glass-moved.png")
+        # The final server fits just above the rim, even though the gap below its icon does not.
+        red, green, blue = opened(36, 426)
+        check("glass: the bottommost server is visible before scrolling", red > 160 and green < 65 and blue < 105, (red, green, blue))
         check("glass: scrolling moves the folder inside the rail", opened(36, 208) != moved(36, 208))
         check("glass: scrolling does not paint over the upper rail rim",
               all(opened(x, y) == moved(x, y) for x in range(13, 59) for y in range(0, 8)))
