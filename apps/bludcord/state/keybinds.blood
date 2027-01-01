@@ -5,6 +5,8 @@ namespace bludcord
 @derive(Copy, Eq, Show)
 pub enum Shortcut { Mute, Deafen, Camera, Screen, Hang, Answer, Decline, Quick, Search, Emoji, Gifs, Stickers, Channels, People, Pins }
 
+pub const BACKSLASH: u32 = 92
+
 pub const SHORTCUTS: [Shortcut; 15] = [.Mute, .Deafen, .Camera, .Screen, .Hang, .Answer, .Decline, .Quick, .Search, .Emoji, .Gifs, .Stickers, .Channels, .People, .Pins]
 
 /// A shortcut that was turned on, or was given other keys and turned off again. All others are off.
@@ -64,8 +66,10 @@ pub fn chord_of(key: ui.KeyIn, mods: ui.Mods) -> Option<ui.KeyChord> {
     let k = match key {
         .Char { ch } => {
             let lower = if ch >= 'A' && ch <= 'Z' { ch + 32u32 } else { ch }
-            if !(mods.cmd || mods.opt || mods.ctrl) { return .None }
-            if !(lower >= 'a' && lower <= 'z' || lower >= '0' && lower <= '9') { return .None }
+            if lower != BACKSLASH {
+                if !(mods.cmd || mods.opt || mods.ctrl) { return .None }
+                if !(lower >= 'a' && lower <= 'z' || lower >= '0' && lower <= '9') { return .None }
+            }
             if mods.cmd && match lower {
                 'b' | 'c' | 'i' | 'q' | 'u' | 'v' | 'x' | 'y' | 'z' => true
                 'a' => !mods.shift
@@ -126,6 +130,7 @@ pub fn App.key_tip(a: App, what: Shortcut) -> str { if a.prefs.chord(what) is .S
 
 /// What a key does, if it is a shortcut that is on.
 pub fn App.shortcut_of(a: App, key: ui.KeyIn, mods: ui.Mods) -> Option<Shortcut> {
+    if a.system_shortcuts { return .None }
     let .Some(chord) = chord_of(key, mods) else { return .None }
     a.prefs.has_chord(chord)
 }
@@ -156,7 +161,7 @@ pub fn App.flip_keys(mut a: App, on: bool) {
 /// The keys that were pressed for the shortcut being recorded, which turns it on.
 pub fn App.record_key(mut a: App, what: Shortcut, key: ui.KeyIn, mods: ui.Mods) {
     let .Some(chord) = chord_of(key, mods) else {
-        a.fail("Choose an unused shortcut with ${if std.os.macos() { "Cmd, Ctrl or Option" } else { "Ctrl or Alt" }}, or a function key.")
+        a.fail("Choose a function key, backslash, or a letter or number with a modifier.")
         return
     }
     let _ = a.set_key(what, chord, true)

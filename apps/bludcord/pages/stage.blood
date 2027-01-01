@@ -234,6 +234,18 @@ priv fn gear_reply(a: App, i: u64, move ev: ui.InputEvent) -> ui.Reply<Msg> {
     }
 }
 
+// ---- the controls beside the account name ----
+
+pub fn draw_voice_knobs(a: App, s: Skin, mut v: ui.View<Msg>, x: f32, y: f32, above: bool) {
+    let e = a.prefs.ears
+    let quiet = e.muted || e.deaf
+    knob(mut v, s, "mute", if quiet { .MicOff } else { .Mic }, x, y, 32.0, quiet, "", .InCall(.Mic))
+    knob(mut v, s, "deafen", if e.deaf { .DeafOff } else { .Ear }, x + 34.0, y, 32.0, e.deaf, "", .InCall(.Ears))
+    let at = if above { y - 29.0 } else { y + 37.0 }
+    if on(mut v, "mute", 0) { tip(mut v, s, "${if quiet { "Unmute microphone" } else { "Mute microphone" }}${a.key_tip(.Mute)}", x + 16.0, at) }
+    if on(mut v, "deafen", 0) { tip(mut v, s, "${if e.deaf { "Undeafen" } else { "Deafen" }}${a.key_tip(.Deafen)}", x + 50.0, at) }
+}
+
 // ---- the card beside the channels ----
 
 pub fn draw_call_card(a: App, s: Skin, mut v: ui.View<Msg>) {

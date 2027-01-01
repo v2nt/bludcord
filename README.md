@@ -172,8 +172,8 @@ else speaks meanwhile. The bell says whether they are pinged. Escape closes the 
 
 ## Keys
 
-These are off until you turn them on in Settings, Keybinds, one by one or all at once. You can give them other keys there. They work
-while bludcord is focused.
+These are off until you turn them on in Settings, Keybinds, one by one or all at once. You can give them other keys there, including a backslash on its own. On Windows, enabled shortcuts also work in the background.
+On macOS and Linux, they work while bludcord is focused.
 
 | | |
 |---|---|
