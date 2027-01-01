@@ -533,19 +533,22 @@ priv fn draw_me(a: App, s: Skin, mut v: ui.View<Msg>) {
         let base = if s.vein { s.back } else { s.ground }
         let me = a.store.me.clone()
         let under = if on(mut v, "self", 0) { mix(base, s.text, 0.08) } else { base }
-        tap(mut v, "self", 0, 5.0, 5.0, w - 48.0, 44.0, soft(s, 10.0), .Card { user: me.id, x: RAIL + 8.0, y: a.h }) { mut v =>
+        let voice_room: f32 = if a.store.bot { 0.0 } else { 70.0 }
+        let name_room = w - 100.0 - voice_room
+        tap(mut v, "self", 0, 5.0, 5.0, w - 48.0 - voice_room, 44.0, soft(s, 10.0), .Card { user: me.id, x: RAIL + 8.0, y: a.h }) { mut v =>
             face(mut v, a, s, "f", 0, me, 5.0, 5.0, 34.0, AVATAR)
             status_dot(mut v, s, "dot", 0, Status.of(a.store.status), 27.0, 26.0, 15.0, under)
-            let name = cut(mut v, me.shown(), 13.5, ui.FACE_SEMIBOLD, w - 104.0)
-            tell_line(mut v, a, name, 48.0, 4.0, w - 100.0, 19.0, Pen { size: 13.5, face: ui.FACE_SEMIBOLD, color: s.text })
+            let name = cut(mut v, me.shown(), 13.5, ui.FACE_SEMIBOLD, name_room - 4.0)
+            tell_line(mut v, a, name, 48.0, 4.0, name_room, 19.0, Pen { size: 13.5, face: ui.FACE_SEMIBOLD, color: s.text })
             let (line, color) = match a.link {
                 .Up => (if a.store.ready { Status.of(a.store.status).label() } else { "Loading…" }, s.faint)
                 .Joining => ("Connecting…", s.gold)
                 .Down(_) => ("Reconnecting…", s.gold)
                 .Refused { .. } | .Barred(_) => ("Not connected", s.love)
             }
-            tell_line(mut v, a, line, 48.0, 21.0, w - 100.0, 17.0, Pen { size: 11.5, color })
+            tell_line(mut v, a, line, 48.0, 21.0, name_room, 17.0, Pen { size: 11.5, color })
         }
+        if !a.store.bot { draw_voice_knobs(a, s, mut v, w - 111.0, 11.0, true) }
         knob(mut v, s, "gear", .Gear, w - 41.0, 9.0, 36.0, a.over is .Settings, "", .Settings)
     }
 }

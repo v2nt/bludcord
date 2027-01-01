@@ -125,3 +125,25 @@ test "deafen, and answering or declining the one who calls" {
         assert a.ringing.len() == 0
     }
 }
+
+test "the next call starts with the mute or deafen state chosen before joining" {
+    provide { Meter.Fixed } {
+        for what in [Shortcut.Mute, Shortcut.Deafen] {
+            let a = App { signed: true }
+            a.store.channels.insert(7, Channel { id: 7, kind: .Dm })
+            let _ = a.update(.FlipKey(what))
+            a.wishes.clear()
+            let _ = a.update(.PressKey(what))
+            assert a.call.state is .Off
+            assert a.wishes.any { w => w is .Save }
+            assert !a.wishes.any({ w => w is .Say(_) })
+            a.prefs = prefs_of(prefs_json(a.prefs))
+            a.join(7)
+            assert a.call.state is .Asking
+            let voice = [text.clone() for w in a.wishes if w is .Say(text)]
+            assert voice.len() == 1
+            assert voice[0].contains("\"self_mute\":true")
+            assert voice[0].contains(if what is .Deafen { "\"self_deaf\":true" } else { "\"self_deaf\":false" })
+        }
+    }
+}

@@ -4,6 +4,9 @@ What people who use bludcord will notice, newest first.
 
 ## Not released yet
 
+- Mute and Deafen beside your name show your current state, even outside a call. Your choice carries into the next call.
+- Double-click a voice channel to join it.
+
 - On Windows, enabled keybinds work while bludcord is in the background, and you can bind the backslash key on its own.
 - The member list shows the totals for Online, Offline and role groups such as Bots.
 - Glass keeps server icons fully visible at the edges of the scrolling rail, including inside open folders.

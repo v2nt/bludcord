@@ -176,7 +176,7 @@ class Run:
             prefs = json.load(open(path)) if os.path.exists(path) else {}
             prefs["keys"] = {"quick": {"key": ord("k"), "mods": 8}, "search": {"key": ord("f"), "mods": 8}}
             json.dump(prefs, open(path, "w"))
-        extra = {"page": ["lose-script"], "bot": ["bot"], "keeper": ["keeper"], "voice": ["voice-messages"], "fresh": ["newer"], "asks": ["asks"]}.get(name, [])
+        extra = {"page": ["lose-script"], "bot": ["bot"], "keeper": ["keeper"], "voice": ["voice-messages"], "fresh": ["newer"], "asks": ["asks"], "voice-keys": ["calls"]}.get(name, [])
         server = subprocess.Popen([sys.executable, os.path.join(here, "fake_discord.py"), str(self.port), self.log] + extra)
         try:
             for _ in range(100):
@@ -1121,6 +1121,49 @@ def main():
         check("keybinds: a switch turns one on, deafen refuses the keys of mute, takes others, and a held one works once",
               keys[-1] == ({"mute": custom, "camera": {"key": ord("o"), "mods": 9}, "deafen": {"key": ord("\\"), "mods": 0}}, True), keys[-1])
 
+    def voice_keys():
+        def joins(lines):
+            return [l["d"] for l in lines if l.get("gateway") == 4 and l["d"]["channel_id"] == "2004"]
+
+        before_join = []
+        def remember():
+            path = os.path.join(work.name, "voice-keys", "config", "bludcord", "prefs.json")
+            ears = json.load(open(path))["ears"] if os.path.exists(path) else {}
+            log = os.path.join(work.name, "voice-keys.log")
+            lines = [json.loads(l) for l in open(log)]
+            before_join.append((ears.get("muted"), ears.get("deaf"), len(joins(lines))))
+
+        def key_on(home):
+            folder = os.path.join(home, "config", "bludcord")
+            os.makedirs(folder)
+            with open(os.path.join(folder, "prefs.json"), "w") as f:
+                json.dump({"keys": {"deafen": {"key": ord("d"), "mods": 9}}}, f)
+
+        r = Run("voice-keys", """
+            wait 1600
+            click 40 105
+            wait 950
+            shot before.png
+            click 212 765
+            wait 700
+            key ctrl+shift+d
+            wait 700
+            move 400 680
+            shot deafened.png
+            click 160 180
+            wait 950
+            click 160 180
+            wait 100
+            click 160 180
+            wait 1000
+            shot joined.png
+        """, token="test-token", before=key_on, controls=[(3.25, remember), (5.1, remember)])
+        check("voice keys: the account mute button works before joining, and the deafen key also works there",
+              before_join == [(True, False, 0), (True, True, 0)], before_join)
+        calls = joins(r.lines)
+        check("voice keys: a single click previews and a double click joins once, muted and deafened",
+              len(calls) == 1 and calls[0]["self_mute"] and calls[0]["self_deaf"], calls)
+
     def shift():
         # In a server of one's own a channel goes under another category, where the rights are others, and takes them over. Then the
         # category goes over the first; and the channel is opened, with its emoji in black,
@@ -1273,7 +1316,7 @@ def main():
             shot 5.png
         """, token="test-token", controls=[(1.2, {"say": "please answer", "in": "3101", "with": {"author": {"id": "1000003", "username": "ben"}}})])
 
-    all_ = [threading.Thread(target=f) for f in (shaky, day, acts, files, phone, page, left, quits, wrong, bot, gone, plays, pictures, bots, apps, keeper, stickers, names, chain, rail, glass, folders, keybinds, shift, fresh, dress, preview, asks)]
+    all_ = [threading.Thread(target=f) for f in (shaky, day, acts, files, phone, page, left, quits, wrong, bot, gone, plays, pictures, bots, apps, keeper, stickers, names, chain, rail, glass, folders, keybinds, voice_keys, shift, fresh, dress, preview, asks)]
     if only: all_ = [threading.Thread(target=locals()[n]) for n in only]
     # A slow machine is not given everything at once.
     few = len(all_) if SLOW == 1 else 2
