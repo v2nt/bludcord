@@ -129,6 +129,7 @@ pub struct Coast { pub pane: Pane = .Side, pub left: f32 = 0.0, pub at: f32 = 0.
 pub fn App.turn_by(mut a: App, pane: Pane, by: f32, at_once: bool) {
     let left = if a.coast.pane == pane { a.coast.left } else { 0.0 }
     a.coast = Coast {}
+    if pane is .Rail && a.glassy() { a.turn_glass_rail(by, at_once); return }
     if at_once || a.prefs.calm || pane is .Log { a.slide_by(pane, by); return }
     a.coast = Coast { pane, left: if left * by < 0.0 { by } else { left + by }, at: a.slides[pane.ix()] }
 }

@@ -999,23 +999,56 @@ def main():
             size 760 468
             wait 500
             shot open.png
-            wheel 36 365 350
-            wait 700
-            shot moved.png
+            size 760 300
+            wait 500
+            shot top.png
+            wheel 36 287 350
+            wait 400
+            shot first.png
+            wheel 36 287 350
+            wait 400
+            shot second.png
+            wheel 36 287 350
+            wait 400
+            shot last.png
+            wheel 36 287 350
+            wait 400
+            shot limit.png
+            wheel 36 287 -350
+            wait 400
+            shot back.png
+            wheel 36 287 -350
+            wait 200
+            wheel 36 287 -350
+            wait 400
+            shot home.png
         """, demo=True)
-        there = all(os.path.exists(f"{shots}/glass-{n}.png") for n in ("open", "moved"))
+        names = ("open", "top", "first", "second", "last", "limit", "back", "home")
+        there = all(os.path.exists(f"{shots}/glass-{n}.png") for n in names)
         check("glass: opens and scrolls the demo folder", there)
         if not there:
             return
         from calls import pixels
-        _, _, opened = pixels(f"{shots}/glass-open.png")
-        _, _, moved = pixels(f"{shots}/glass-moved.png")
+        opened, top, first, second, last, limit, back, home = (pixels(f"{shots}/glass-{n}.png")[2] for n in names)
+
+        def blood_icon(pixel, y):
+            red, green, blue = pixel(36, y)
+            return red > 160 and green < 65 and blue < 105
+
         # The final server fits just above the rim, even though the gap below its icon does not.
-        red, green, blue = opened(36, 426)
-        check("glass: the bottommost server is visible before scrolling", red > 160 and green < 65 and blue < 105, (red, green, blue))
-        check("glass: scrolling moves the folder inside the rail", opened(36, 208) != moved(36, 208))
+        check("glass: the bottommost server is visible before scrolling", blood_icon(opened, 426), opened(36, 426))
+        check("glass: the first step clears Home, the DM and the separator",
+              first(36, 35) == top(36, 155), (first(36, 35), top(36, 155)))
+        check("glass: subsequent steps are exactly one row",
+              blood_icon(second, 251) and blood_icon(last, 197), (second(36, 251), last(36, 197)))
+        check("glass: the bottom stop stays aligned and one step back restores the previous row",
+              blood_icon(limit, 197) and blood_icon(back, 251))
+        check("glass: scrolling back restores Home and the first server",
+              home(36, 35) == top(36, 35) and home(36, 155) == top(36, 155))
+        check("glass: wheel input keeps working below the visible pane",
+              first(36, 289) != first(36, 269) and blood_icon(last, 197))
         check("glass: scrolling does not paint over the upper rail rim",
-              all(opened(x, y) == moved(x, y) for x in range(13, 59) for y in range(0, 8)))
+              all(top(x, y) == first(x, y) for x in range(13, 59) for y in range(0, 8)))
 
     def folders():
         # The same folder in every other look, and Settings in a small window.
