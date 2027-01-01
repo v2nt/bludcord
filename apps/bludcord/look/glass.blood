@@ -74,6 +74,17 @@ priv fn App.glass_rail_dragging(a: App) -> bool {
     if a.carry is .Some(c) { c.far && c.what is .Rail(_) } else { false }
 }
 
+priv fn App.glass_rail_stop(a: App, up: f32, most: f32) -> f32 {
+    let first = a.glass_rail_first_step()
+    if up * 2.0 < a.glass_rail_y(first) - RAIL_TOP { return 0.0 }
+    let y = up + RAIL_TOP
+    let row = a.glass_rail_row_at(y)
+    let here = a.glass_rail_y(row)
+    let there = a.glass_rail_y(row + 1.0)
+    let near = if y - here <= there - y { row } else { row + 1.0 }
+    std.num.min(a.glass_rail_y(std.num.max(first, near)) - RAIL_TOP, most)
+}
+
 pub fn App.arrange_glass_rail(mut a: App) {
     let i = Pane.Rail.ix()
     let last = a.glass_rail_last()
@@ -87,15 +98,19 @@ pub fn App.arrange_glass_rail(mut a: App) {
     a.slide_most[i] = most
     let up = std.num.min(a.slides[i], most)
     if up < a.slides[i] || most == 0.0 { a.rail_wheel = 0.0 }
-    if a.glass_rail_dragging() || up == 0.0 { a.slides[i] = up; return }
-    let first = a.glass_rail_first_step()
-    let y = up + RAIL_TOP
-    let row = a.glass_rail_row_at(y)
-    let here = a.glass_rail_y(row)
-    let there = a.glass_rail_y(row + 1.0)
-    let near = if y - here <= there - y { row } else { row + 1.0 }
-    let stop = if up * 2.0 < a.glass_rail_y(first) - RAIL_TOP { 0.0 } else { a.glass_rail_y(std.num.max(first, near)) - RAIL_TOP }
-    a.slides[i] = std.num.min(stop, most)
+    let c = a.coast
+    if a.glass_rail_dragging() {
+        if c.pane is .Rail { a.coast = Coast {} }
+        a.slides[i] = up
+        return
+    }
+    if c.pane is .Rail && c.left != 0.0 {
+        let stop = a.glass_rail_stop(c.at + c.left, most)
+        a.slides[i] = up
+        a.coast = if stop == up { Coast {} } else { Coast { at: up, left: stop - up, ..c } }
+        return
+    }
+    a.slides[i] = a.glass_rail_stop(up, most)
 }
 
 pub fn App.turn_glass_rail(mut a: App, by: f32, precise: bool) {
@@ -103,7 +118,10 @@ pub fn App.turn_glass_rail(mut a: App, by: f32, precise: bool) {
     let i = Pane.Rail.ix()
     let up = a.slides[i]
     let most = a.slide_most[i]
-    if (by < 0.0 && up == 0.0) || (by > 0.0 && up == most) { a.rail_wheel = 0.0; return }
+    let c = a.coast
+    let gliding = c.pane is .Rail && c.left != 0.0
+    let pending = a.glass_rail_stop(if gliding { c.at + c.left } else { up }, most)
+    if (by < 0.0 && pending == 0.0) || (by > 0.0 && pending == most) { a.rail_wheel = 0.0; return }
     let steps = if by > 0.0 { 1.0 } else { -1.0 }
     a.rail_wheel = if precise { a.rail_wheel + by } else { 0.0 }
     if precise {
@@ -112,20 +130,15 @@ pub fn App.turn_glass_rail(mut a: App, by: f32, precise: bool) {
         if steps == 0.0 { return }
     }
     let first = a.glass_rail_first_step()
-    let row = if up == 0.0 { first - 1.0 } else { a.glass_rail_row_at(up + RAIL_TOP) }
+    let row = if pending == 0.0 { first - 1.0 } else { a.glass_rail_row_at(pending + RAIL_TOP) }
     let next = row + steps
-    a.slides[i] = if next < first { 0.0 } else { std.num.min(a.glass_rail_y(next) - RAIL_TOP, most) }
-    if a.slides[i] == 0.0 || a.slides[i] == most { a.rail_wheel = 0.0 }
-}
-
-/// Keep the pane's bottom rim just below the last complete icon, including on the final page.
-pub fn App.glass_rail_height(a: App) -> f32 {
-    let i = Pane.Rail.ix()
-    let room = a.rail_room()
-    if a.slide_most[i] == 0.0 || a.glass_rail_dragging() { return room }
-    let up = a.slides[i]
-    let row = std.num.min(a.glass_rail_last(), a.glass_rail_row_at(up + room - RAIL_ICON))
-    std.num.min(room, a.glass_rail_y(row) + RAIL_ICON - up)
+    let stop = if next < first { 0.0 } else { std.num.min(a.glass_rail_y(next) - RAIL_TOP, most) }
+    if stop == 0.0 || stop == most { a.rail_wheel = 0.0 }
+    a.coast = Coast {}
+    if a.prefs.calm || a.glass_rail_dragging() { a.slides[i] = stop; return }
+    if stop == up { return }
+    let from = if !gliding { up } else if (stop - up) * c.left > 0.0 { c.from } else { pending }
+    a.coast = Coast { pane: .Rail, at: up, left: stop - up, from }
 }
 
 /// Whether a system blurs what is behind a pane: Linux does it for all, the Mac for those on a layer of their own (`over`),
@@ -188,7 +201,7 @@ pub fn draw_panes(a: App, s: Skin, mut v: ui.View<Msg>) {
         put(mut v, "hazetop", 0, 0.0, 0.0, a.w, HEAD + 26.0, ui.Style { gradient: .Some(ui.Gradient { from: near, to: fade(near, 0.0), vertical: true }), frost: 1.0, blocks_input: false }) { mut _ => }
         if a.store.can_send(a.open) || !a.is_forum() { put(mut v, "hazelow", 0, 0.0, a.h - 74.0, a.w, 74.0, ui.Style { gradient: .Some(ui.Gradient { from: fade(near, 0.0), to: near, vertical: true }), frost: 1.0, blocks_input: false }) { mut _ => } }
     }
-    lay(mut v, "railpane", GLASS_RAIL_EDGE, RIM, RAIL - GLASS_RAIL_EDGE * 2.0, a.glass_rail_height(), pane(s, GLASS_RAIL_RADIUS, 0.0))
+    lay(mut v, "railpane", GLASS_RAIL_EDGE, RIM, RAIL - GLASS_RAIL_EDGE * 2.0, a.rail_room(), pane(s, GLASS_RAIL_RADIUS, 0.0))
     if !a.prefs.folded { lay(mut v, "sidepane", RAIL + 2.0, RIM, a.side_w() - 1.0, a.h - RIM * 2.0, pane(s, 26.0, 0.0)) }
     if a.store.ready && a.open == 0 && a.place == 0 && !a.store.bot {
         lay(mut v, "namepane", x + 6.0, 12.0, tabs_end(mut v) + 4.0, 44.0, pane(s, 22.0, 0.0))

@@ -150,8 +150,7 @@ priv fn draw_rail(a: App, s: Skin, mut v: ui.View<Msg>) {
     let inset = a.rail_inset()
     let left = rail_edge(s)
     let w = RAIL - left * 2.0
-    let room = a.rail_room()
-    let h = if s.glass { a.glass_rail_height() } else { room }
+    let h = a.rail_room()
     // Letters are cut for the ground they know of: on none they would be cut for a dark one.
     let clip = v.style(ui.Style {
         clip_children: true,
@@ -159,7 +158,7 @@ priv fn draw_rail(a: App, s: Skin, mut v: ui.View<Msg>) {
         bg: if s.office { .Some(s.rail()) } else if !s.dark && !s.glass { .Some(s.back) } else { .None }
     })
     let tip: (u64, str, f32) = (0, "", 0.0)
-    let rail = v.open_stack_at("rail", 0, ui.Box { w: .Hug, h: .Fixed { pt: room + inset }, pad: ui.Insets { left, top: inset } })
+    let rail = v.open_stack_at("rail", 0, ui.Box { w: .Hug, h: .Fixed { pt: h + inset }, pad: ui.Insets { left, top: inset } })
     v.stack("inside", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: clip }) { mut v =>
         roll(a, mut v, .Rail, w, h) { mut v =>
             tip = if s.office { office_rail(a, s, mut v, h) } else { rail_rows(a, s, mut v, h) }
@@ -189,12 +188,20 @@ pub fn glass_rail_row(y: f32, up: f32, room: f32) -> bool { y >= up + RIM && y +
 /// how far down that is.
 priv fn rail_rows(a: App, s: Skin, mut v: ui.View<Msg>, h: f32) -> (u64, str, f32) {
     let up = a.slides[Pane.Rail.ix()]
+    // While gliding, the rounded clip reveals rows that fit along the way. At rest both ends
+    // coincide, so only whole icons are drawn.
+    let c = a.coast
+    let gliding = s.glass && c.pane is .Rail && c.left != 0.0
+    let from = if gliding { c.from } else { up }
+    let stop = if gliding { std.f32.round(c.at + c.left) } else { up }
+    let first = std.num.min(from, stop)
+    let visible = h + (stop - from).abs()
     let named: u64 = 0
     let beside: f32 = 0.0
     let shut = ""
     let y = RAIL_TOP
     // Home, the program's own face.
-    if !s.glass || glass_rail_row(y, up, h) {
+    if !s.glass || glass_rail_row(y, first, visible) {
         let at_home = a.place == 0
         let over = on(mut v, "home", 0)
         let calls = a.home_calls()
@@ -208,7 +215,7 @@ priv fn rail_rows(a: App, s: Skin, mut v: ui.View<Msg>, h: f32) -> (u64, str, f3
     }
     y = a.face_first()
     for id in a.faces {
-        if !s.glass || glass_rail_row(y, up, h) {
+        if !s.glass || glass_rail_row(y, first, visible) {
             let over = on(mut v, "face", id)
             pip(s, mut v, id, y, a.open == id, over, true)
             tap_in(mut v, "face", id, 13.0 - rail_edge(s), y, RAIL_ICON, RAIL_ICON, ui.Style { radius: 23.0, hover_opacity: .Some(0.85) }, .Open { id }, { move ev => menu_reply(a, .Rail, .Channel(id), move ev) }) { mut v => talk_face(a, s, mut v, id, 0.0, 0.0, 46.0) }
@@ -222,7 +229,7 @@ priv fn rail_rows(a: App, s: Skin, mut v: ui.View<Msg>, h: f32) -> (u64, str, f3
     let n: u64 = 1
     for k in a.rail {
         if y > up - 60.0 && y < up + h {
-            let whole = !s.glass || glass_rail_row(y, up, h)
+            let whole = !s.glass || glass_rail_row(y, first, visible)
             match k {
                 .Guild { id, inside } => {
                     if inside { rail_folder_row(s, mut v, n, y, false, a.folder_ends(n)) }
@@ -238,7 +245,7 @@ priv fn rail_rows(a: App, s: Skin, mut v: ui.View<Msg>, h: f32) -> (u64, str, f3
         n += 1
         y += RUNG
     }
-    if a.rail_add() && (if s.glass { glass_rail_row(y, up, h) } else { y < up + h }) {
+    if a.rail_add() && (if s.glass { glass_rail_row(y, first, visible) } else { y < up + h }) {
         let at = y - up
         let over = on(mut v, "add", 0)
         tap(mut v, "add", 0, 13.0 - rail_edge(s), y, RAIL_ICON, RAIL_ICON, ui.Style { radius: if over { 15.0 } else { 23.0 }, squircle: true, animate: true, bg: .Some(if over { mix(s.card, s.foam, 0.4) } else { s.card }) }, .MenuAt { what: .Add, x: 66.0, y: at }) { mut v => icon(mut v, "i", 0, .Plus, 12.0, 12.0, 22.0, if over { s.text } else { s.foam }) }

@@ -1045,8 +1045,8 @@ def main():
               blood_icon(limit, 197) and blood_icon(back, 251))
         check("glass: scrolling back restores Home and the first server",
               home(36, 35) == top(36, 35) and home(36, 155) == top(36, 155))
-        check("glass: wheel input keeps working below the visible pane",
-              first(36, 289) != first(36, 269) and blood_icon(last, 197))
+        check("glass: the bottom rim stays at the same height on every page",
+              all(min(page(36, 291)) > 145 for page in (top, first, second, last, limit, back, home)))
         check("glass: scrolling does not paint over the upper rail rim",
               all(top(x, y) == first(x, y) for x in range(13, 59) for y in range(0, 8)))
 

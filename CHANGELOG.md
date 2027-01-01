@@ -4,7 +4,7 @@ What people who use bludcord will notice, newest first.
 
 ## Not released yet
 
-- In Glass, the server rail scrolls by whole icon rows, with a larger first step past Home, direct messages, and the separator.
+- In Glass, the server rail stays the same height and glides between whole icon rows, with a larger first step past Home, direct messages, and the separator.
 
 - Mute and Deafen beside your name show your current state, even outside a call. The chimes play there too, and your choice carries into the next call.
 - Double-click a voice channel to join it.
