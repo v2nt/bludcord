@@ -17,10 +17,10 @@ pub fn Home.find() -> Home needs { std.sys.Env, std.sys.Fs, desk.Native } {
     Home { near, config: "${std.sys.config_dir() ?? "."}/bludcord", cache: "${std.sys.cache_dir() ?? "."}/bludcord", saves: desk.downloads_dir(), browsers, default_browser: desk.browser_default(), offscreen: std.sys.Env.var_non_empty("BLUDCORD_TEST_OFFSCREEN") is .Some(_) }
 }
 
-priv fn chord_json(chord: Option<ui.KeyChord>) -> str { if chord is .Some(k) { "{\"key\":${k.key_code},\"mods\":${k.mods}}" } else { "false" } }
+priv fn chord_json(k: KeySet) -> str { "{\"key\":${k.chord.key_code},\"mods\":${k.chord.mods}${if k.on { "" } else { ",\"off\":true" }}}" }
 
 pub fn prefs_json(p: Prefs) -> str {
-    let keys = std.text.join(["\"${k.what.key()}\":${chord_json(k.chord)}" for k in p.keys], ",")
+    let keys = std.text.join(["\"${k.what.key()}\":${chord_json(k)}" for k in p.keys], ",")
     let last = ""
     p.last.for_each { k, x => last.push("${if last == "" { "" } else { "," }}\"$k\":\"$x\"") }
     let unfolded = std.text.join(["\"$x\"" for x in p.unfolded], ",")
@@ -61,16 +61,16 @@ priv fn ears_of(n: std.json.DocNode) -> Ears {
     e
 }
 
-/// One that two shortcuts would have, or that is none, is left out.
+/// One that two shortcuts would have while both are on, or that is none, is left out.
 priv fn Prefs.take_key(mut p: Prefs, what: Shortcut, k: std.json.DocNode) {
-    if k.as_bool() is .Some(false) { p.keys.push(KeySet { what, chord: .None }); return }
     let code = jnum(k, "key")
     let mods = jnum(k, "mods")
     if code > 0x10ffff || mods > 15 { return }
     let chord = ui.KeyChord { key_code: code.to_u32(), mods: mods.to_u16() }
     let .Some(valid) = chord_of(chord_key(chord), chord_mods(chord)) else { return }
-    if (p.keys.any { x => x.chord == .Some(valid) }) { return }
-    p.keys.push(KeySet { what, chord: .Some(valid) })
+    let on = !(jget(k, "off") is .Some(off) && off.as_bool() == .Some(true))
+    if on && p.has_chord(valid) is .Some(_) { return }
+    p.keys.push(KeySet { what, chord: valid, on })
 }
 
 pub fn prefs_of(text: str) -> Prefs {

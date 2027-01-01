@@ -7,11 +7,11 @@ pub enum Shortcut { Mute, Deafen, Camera, Screen, Hang, Answer, Decline, Quick, 
 
 pub const SHORTCUTS: [Shortcut; 15] = [.Mute, .Deafen, .Camera, .Screen, .Hang, .Answer, .Decline, .Quick, .Search, .Emoji, .Gifs, .Stickers, .Channels, .People, .Pins]
 
-/// A shortcut that was changed, or with no chord taken away.
+/// A shortcut that was turned on, or was given other keys and turned off again. All others are off.
 @derive(Copy, Eq, Show)
-pub struct KeySet { pub what: Shortcut, pub chord: Option<ui.KeyChord> }
+pub struct KeySet { pub what: Shortcut, pub chord: ui.KeyChord, pub on: bool = true }
 
-/// Its name in the preferences, its name on the page, and the letter it has with Ctrl at first, with Shift or without.
+/// Its name in the preferences, its name on the page, and the letter it is offered with beside Ctrl, with Shift or without.
 priv fn Shortcut.told(k: Shortcut) -> (str, str, u32, bool) {
     match k {
         .Mute => ("mute", "Mute", 'm', true)
@@ -101,45 +101,65 @@ priv fn chord_words(chord: ui.KeyChord, between: str) -> str {
     std.text.join(words, between)
 }
 
-pub fn chord_label(key: Option<ui.KeyChord>) -> str { if key is .Some(chord) { chord_words(chord, "+") } else { "Unassigned" } }
+pub fn chord_label(chord: ui.KeyChord) -> str { chord_words(chord, "+") }
 
-/// The chord a shortcut has now. One that was given to another is not also what it was at first.
-pub fn Prefs.chord(p: Prefs, what: Shortcut) -> Option<ui.KeyChord> {
+/// The keys a shortcut has, or would have if it were on.
+pub fn Prefs.keys_of(p: Prefs, what: Shortcut) -> ui.KeyChord {
     for k in p.keys { if k.what == what { return k.chord } }
-    let first = what.first()
-    for k in p.keys { if k.chord == .Some(first) { return .None } }
-    .Some(first)
+    what.first()
+}
+
+/// The chord that works for a shortcut now, if it is on.
+pub fn Prefs.chord(p: Prefs, what: Shortcut) -> Option<ui.KeyChord> {
+    for k in p.keys { if k.what == what && k.on { return .Some(k.chord) } }
+    .None
+}
+
+/// The shortcut that is on with this chord.
+pub fn Prefs.has_chord(p: Prefs, chord: ui.KeyChord) -> Option<Shortcut> {
+    for k in p.keys { if k.on && k.chord == chord { return .Some(k.what) } }
+    .None
 }
 
 /// What stands after the words of a tip: the shortcut, if there is one.
 pub fn App.key_tip(a: App, what: Shortcut) -> str { if a.prefs.chord(what) is .Some(c) { "  ${chord_words(c, " ")}" } else { "" } }
 
-/// What a key does, if it is one of the shortcuts.
+/// What a key does, if it is a shortcut that is on.
 pub fn App.shortcut_of(a: App, key: ui.KeyIn, mods: ui.Mods) -> Option<Shortcut> {
     let .Some(chord) = chord_of(key, mods) else { return .None }
-    for what in SHORTCUTS { if a.prefs.chord(what) == .Some(chord) { return .Some(what) } }
-    .None
+    a.prefs.has_chord(chord)
 }
 
-/// Gives a shortcut other keys, or none.
-pub fn App.set_key(mut a: App, what: Shortcut, chord: Option<ui.KeyChord>) {
+/// Gives a shortcut these keys, and turns it on or off. Two that are on never share their keys.
+priv fn App.set_key(mut a: App, what: Shortcut, chord: ui.KeyChord, on: bool) -> bool {
+    if on && a.prefs.has_chord(chord) is .Some(other) && other != what {
+        a.fail("${chord_label(chord)} is taken: ${other.label()}")
+        return false
+    }
     a.prefs.keys.retain { k => k.what != what }
-    if chord != .Some(what.first()) || a.prefs.chord(what) != chord { a.prefs.keys.push(KeySet { what, chord }) }
+    if on || chord != what.first() { a.prefs.keys.push(KeySet { what, chord, on }) }
     a.over = .Keybinds { recording: .None }
     a.wish(.Save)
+    true
 }
 
-/// The keys that were pressed for the shortcut being recorded.
+/// Turns a shortcut on, or off; it keeps its keys for the next time.
+pub fn App.flip_key(mut a: App, what: Shortcut) {
+    let _ = a.set_key(what, a.prefs.keys_of(what), a.prefs.chord(what) is .None)
+}
+
+/// Turns all of them on, or off. It stops at one whose keys another has, and says so.
+pub fn App.flip_keys(mut a: App, on: bool) {
+    for what in SHORTCUTS { if !a.set_key(what, a.prefs.keys_of(what), on) { return } }
+}
+
+/// The keys that were pressed for the shortcut being recorded, which turns it on.
 pub fn App.record_key(mut a: App, what: Shortcut, key: ui.KeyIn, mods: ui.Mods) {
     let .Some(chord) = chord_of(key, mods) else {
         a.fail("Choose an unused shortcut with ${if std.os.macos() { "Cmd, Ctrl or Option" } else { "Ctrl or Alt" }}, or a function key.")
         return
     }
-    if a.shortcut_of(key, mods) is .Some(other) && other != what {
-        a.fail("${chord_label(.Some(chord))} is taken: ${other.label()}")
-        return
-    }
-    a.set_key(what, .Some(chord))
+    let _ = a.set_key(what, chord, true)
 }
 
 pub fn App.press_key(mut a: App, what: Shortcut) {

@@ -172,25 +172,31 @@ else speaks meanwhile. The bell says whether they are pinged. Escape closes the 
 
 ## Keys
 
+These are off until you turn them on in Settings, Keybinds, one by one or all at once. You can give them other keys there. They work
+while bludcord is focused.
+
 | | |
 |---|---|
 | Ctrl+K | go to a server, channel or person |
 | Ctrl+F | search |
 | Ctrl+G, Ctrl+S, Ctrl+E | GIFs, stickers, emoji; what you looked for in one goes along to the next |
-| Shift+click | in there: take one and keep it open for more; Enter then sends (a GIF or a sticker goes at once) |
 | Ctrl+L | put the list of channels away, or back |
-| Alt+Up, Alt+Down | next channel; with Shift, the next unread one |
-| Up | edit your last message |
-| Shift+Enter | new line |
 | Ctrl+Shift+M, Ctrl+Shift+D | mute; hear nothing |
 | Ctrl+Shift+O, Ctrl+Shift+E, Ctrl+Shift+H | in a call: the camera; share a screen; leave |
 | Ctrl+Shift+A, Ctrl+Shift+N | when someone calls: answer; decline |
 | Ctrl+Shift+L, Ctrl+P | the list of members; pinned messages |
+
+These always work.
+
+| | |
+|---|---|
+| Shift+click | among GIFs, stickers and emoji: take one and keep it open for more; Enter then sends (a GIF or a sticker goes at once) |
+| Alt+Up, Alt+Down | next channel; with Shift, the next unread one |
+| Up | edit your last message |
+| Shift+Enter | new line |
 | F, S, Left, Right | over a shared screen or a camera that was clicked: the whole screen; who is speaking; the next one |
 | Space, Left, Right | in a film: pause, five seconds back or on |
 | Ctrl+B, Ctrl+I, Ctrl+U | bold, italic, underlined; Ctrl+U in an empty box picks files, as does a double click on the plus |
-
-Settings, Keybinds changes those for calls, lists, search and the trays, or takes them away. They work while bludcord is focused.
 
 On a Mac it is Cmd instead of Ctrl.
 

@@ -169,6 +169,13 @@ class Run:
         os.makedirs(self.home)
         if before:
             before(self.home)
+        if "key ctrl+k" in play or "key ctrl+f" in play:
+            # Shortcuts are off until they are turned on.
+            path = os.path.join(self.home, "config", "bludcord", "prefs.json")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            prefs = json.load(open(path)) if os.path.exists(path) else {}
+            prefs["keys"] = {"quick": {"key": ord("k"), "mods": 8}, "search": {"key": ord("f"), "mods": 8}}
+            json.dump(prefs, open(path, "w"))
         extra = {"page": ["lose-script"], "bot": ["bot"], "keeper": ["keeper"], "voice": ["voice-messages"], "fresh": ["newer"], "asks": ["asks"]}.get(name, [])
         server = subprocess.Popen([sys.executable, os.path.join(here, "fake_discord.py"), str(self.port), self.log] + extra)
         try:
@@ -1013,7 +1020,7 @@ def main():
             # Nothing is written before the first change, and that is wrong here, not the end of the run.
             path = os.path.join(work.name, "keybinds", "config", "bludcord", "prefs.json")
             prefs = json.load(open(path)) if os.path.exists(path) else {"ears": {"muted": None}}
-            kept.append((prefs.get("keys", {}).get("mute"), prefs["ears"]["muted"]))
+            kept.append((prefs.get("keys", {}).get("mute"), bool(prefs["ears"]["muted"])))
             keys.append((prefs.get("keys"), prefs["ears"].get("deaf")))
 
         footer = 630 if WINDOWS else 602
@@ -1052,6 +1059,8 @@ def main():
             wait 500
             click 710 {footer}
             wait 450
+            click 599 349
+            wait 300
             click 503 309
             wait 300
             key ctrl+shift+j
@@ -1067,10 +1076,10 @@ def main():
         remember()
         default = None
         custom = {"key": ord("j"), "mods": 9}
-        check("keybinds: records without toggling, also after a click beside the button, replaces the default in the composer, and works after restart",
-              kept == [(default, True), (custom, True), (custom, True), (custom, False), (custom, True)], kept)
-        check("keybinds: deafen refuses the keys of mute, takes others, and a held one works once",
-              keys[-1] == ({"mute": custom, "deafen": {"key": ord("9"), "mods": 9}}, True), keys[-1])
+        check("keybinds: off at first, records without toggling, also after a click beside the button, works in the composer and after restart",
+              kept == [(default, False), (custom, False), (custom, False), (custom, True), (custom, False)], kept)
+        check("keybinds: a switch turns one on, deafen refuses the keys of mute, takes others, and a held one works once",
+              keys[-1] == ({"mute": custom, "camera": {"key": ord("o"), "mods": 9}, "deafen": {"key": ord("9"), "mods": 9}}, True), keys[-1])
 
     def shift():
         # In a server of one's own a channel goes under another category, where the rights are others, and takes them over. Then the

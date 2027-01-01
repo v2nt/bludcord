@@ -5,7 +5,8 @@ What people who use bludcord will notice, newest first.
 ## Not released yet
 
 - Glass keeps server folders inside the rail and keeps chat text from obscuring the channel controls and settings.
-- Settings has a Keybinds page for changing or clearing shortcuts: mute, deafen, camera, sharing a screen, leaving, answering and
+- Shortcuts are now off until you turn them on, also Ctrl+K, Ctrl+F and the others there were. Settings has a Keybinds page for
+  turning them on and giving them other keys: mute, deafen, camera, sharing a screen, leaving, answering and
   declining a call, search, emoji, GIFs, stickers, pinned messages, and the lists of channels and members. Those for the camera,
   a shared screen, calls, pinned messages and members are new. Holding one down no longer repeats it.
 
