@@ -4,7 +4,7 @@ What people who use bludcord will notice, newest first.
 
 ## Not released yet
 
-- Mute and Deafen beside your name show your current state, even outside a call. Your choice carries into the next call.
+- Mute and Deafen beside your name show your current state, even outside a call. The chimes play there too, and your choice carries into the next call.
 - Double-click a voice channel to join it.
 
 - On Windows, enabled keybinds work while bludcord is in the background, and you can bind the backslash key on its own.
