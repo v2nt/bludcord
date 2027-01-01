@@ -1106,11 +1106,11 @@ def main():
             key ctrl+shift+j
             wait 400
             shot page.png
-            key ctrl+shift+9
+            type \\
             wait 400
             key esc
             wait 350
-            hold ctrl+shift+9
+            hold \\
             wait 650
         """)
         remember()
@@ -1119,7 +1119,7 @@ def main():
         check("keybinds: off at first, records without toggling, also after a click beside the button, works in the composer and after restart",
               kept == [(default, False), (custom, False), (custom, False), (custom, True), (custom, False)], kept)
         check("keybinds: a switch turns one on, deafen refuses the keys of mute, takes others, and a held one works once",
-              keys[-1] == ({"mute": custom, "camera": {"key": ord("o"), "mods": 9}, "deafen": {"key": ord("9"), "mods": 9}}, True), keys[-1])
+              keys[-1] == ({"mute": custom, "camera": {"key": ord("o"), "mods": 9}, "deafen": {"key": ord("\\"), "mods": 0}}, True), keys[-1])
 
     def shift():
         # In a server of one's own a channel goes under another category, where the rights are others, and takes them over. Then the

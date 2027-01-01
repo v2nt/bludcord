@@ -15,6 +15,25 @@ test "shortcuts are off until they are turned on, and what was turned on or chan
     assert back.chord(.Camera) is .None
 }
 
+test "a bare backslash can be recorded for deafen and restored from preferences" {
+    provide { Meter.Fixed } {
+        let a = App { signed: true }
+        let key = ui.KeyIn.Char { ch: BACKSLASH }
+        let mods = ui.Mods {}
+        let _ = a.update(.RecordKey(.Deafen))
+        let _ = a.update(.KeyGiven { key, mods })
+        assert a.over is .Keybinds { recording: .None }
+        let kept = prefs_of(prefs_json(a.prefs))
+        assert kept.chord(.Deafen) == chord_of(key, mods)
+        assert chord_label(kept.keys_of(.Deafen)) == "\\"
+        assert a.shortcut_of(key, mods) == .Some(.Deafen)
+        a.system_shortcuts = true
+        assert a.shortcut_of(key, mods) is .None
+        let _ = a.update(.PressKey(.Deafen))
+        assert a.prefs.ears.deaf
+    }
+}
+
 test "turning one on or off keeps its keys, and all of them go on and off together" {
     provide { Meter.Fixed } {
         let a = App { signed: true }
