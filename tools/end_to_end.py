@@ -1008,12 +1008,13 @@ def main():
               all(opened(x, y) == moved(x, y) for x in range(13, 59) for y in range(0, 8)))
 
     def keybinds():
-        kept = []
+        kept, keys = [], []
         def remember():
             # Nothing is written before the first change, and that is wrong here, not the end of the run.
             path = os.path.join(work.name, "keybinds", "config", "bludcord", "prefs.json")
             prefs = json.load(open(path)) if os.path.exists(path) else {"ears": {"muted": None}}
-            kept.append((prefs.get("mute_key"), prefs["ears"]["muted"]))
+            kept.append((prefs.get("keys", {}).get("mute"), prefs["ears"]["muted"]))
+            keys.append((prefs.get("keys"), prefs["ears"].get("deaf")))
 
         footer = 630 if WINDOWS else 602
         Run("keybinds", f"""
@@ -1026,9 +1027,9 @@ def main():
             wait 500
             click 710 {footer}
             wait 450
-            click 746 387
+            click 503 269
             wait 300
-            click 420 320
+            click 330 320
             wait 250
             key ctrl+shift+j
             wait 550
@@ -1043,16 +1044,33 @@ def main():
             wait 550
             key ctrl+shift+j
             wait 550
-        """, token="test-token", controls=[(3.4, remember), (5.76, remember), (7.61, remember), (8.22, remember)], again="""
+        """, token="test-token", controls=[(3.4, remember), (5.76, remember), (7.61, remember), (8.22, remember)], again=f"""
             wait 1500
             key ctrl+shift+j
             wait 650
+            key ctrl+,
+            wait 500
+            click 710 {footer}
+            wait 450
+            click 503 309
+            wait 300
+            key ctrl+shift+j
+            wait 400
+            shot page.png
+            key ctrl+shift+9
+            wait 400
+            key esc
+            wait 350
+            hold ctrl+shift+9
+            wait 650
         """)
         remember()
-        default = {"key": ord("m"), "mods": 9}
+        default = None
         custom = {"key": ord("j"), "mods": 9}
         check("keybinds: records without toggling, also after a click beside the button, replaces the default in the composer, and works after restart",
               kept == [(default, True), (custom, True), (custom, True), (custom, False), (custom, True)], kept)
+        check("keybinds: deafen refuses the keys of mute, takes others, and a held one works once",
+              keys[-1] == ({"mute": custom, "deafen": {"key": ord("9"), "mods": 9}}, True), keys[-1])
 
     def shift():
         # In a server of one's own a channel goes under another category, where the rights are others, and takes them over. Then the

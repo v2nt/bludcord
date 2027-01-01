@@ -62,7 +62,7 @@ namespace ui.engine
 /// A binding declared by `View.key` (window/scope shortcut, `owner == Id.none()`) or
 /// `View.on_key` (focus-owned control key, `owner` = attached node's id).
 @derive(Eq, Show, Copy)
-pub struct KeyBind { key: ui.KeyIn, mods: ui.Mods, msg: u32, id: ui.Id, scope: ui.Id, owner: ui.Id = ui.Id.none() }
+pub struct KeyBind { key: ui.KeyIn, mods: ui.Mods, msg: u32, id: ui.Id, scope: ui.Id, owner: ui.Id = ui.Id.none(), once: bool = false }
 
 namespace ui
 
@@ -2226,11 +2226,20 @@ priv fn resume_key_clipboard<Msg: std.Clone>(
 
 /// Dispatches `event` through `ui.input_begin`, or pauses in `AwaitKeyClipboard` when
 /// `RouteDriver` deferred host clipboard I/O and no draft refresh must run first.
+/// Whether a held key is bound with `View.key_once`, which its first press alone fires.
+@budget(max_heap_allocs: 0)
+priv fn bound_once<Msg>(w: ui.Scene<Msg>, key: ui.KeyIn, mods: ui.Mods) -> bool {
+    let .Some(b) = w.routing.displayed.block else { return false }
+    for k in w.bindings[b].keys { if k.binding.once && k.binding.key == key && k.binding.mods == mods { return true } }
+    false
+}
+
 priv fn begin_key_or_defer_clipboard<Msg: std.Clone>(
     mut driver: InputDriver,
     mut scene: ui.Scene<Msg>,
     event: ui.Input,
 ) -> Pump<Msg> {
+    if driver.input_meta.repeat && event is .Key { key, mods } && bound_once(scene, key, mods) { return .Done }
     if scene.host_clip is .Deferred && event is .Key { key, mods }
         && !ui.needs_key_refresh(scene, key, mods) {
         scene.input_stashed = .Some(clone_input(event))

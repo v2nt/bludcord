@@ -181,7 +181,7 @@ pub enum Over {
     Card { user: u64, x: f32, y: f32 }
     View { shots: Vec<Still>, at: u64 }
     Settings
-    Keybinds { recording: bool }
+    Keybinds { recording: Option<Shortcut> }
     Ask { title: str, text: str, yes: str, then: Vec<Deed> }
     Form
     Shelf
@@ -195,9 +195,12 @@ pub enum Over {
 
 pub enum Msg {
     Keybinds
-    RecordMute
-    MuteKey { key: ui.KeyIn, mods: ui.Mods }
-    SetMuteKey(Option<ui.KeyChord>)
+    /// A shortcut of the page, pressed while the box for writing does not have the keys.
+    PressKey(Shortcut)
+    RecordKey(Shortcut)
+    KeyGiven { key: ui.KeyIn, mods: ui.Mods }
+    ClearKey(Shortcut)
+    ResetKeys
     /// The mouse takes hold of the drop, or lets it go.
     Pet(PetDo)
     Info(ui.WindowInfo)
@@ -399,7 +402,8 @@ pub struct Prefs {
     pub wall: u64 = 100
     pub people: bool = true
     pub notify: bool = true
-    pub mute_key: Option<ui.KeyChord> = .Some(DEFAULT_MUTE_KEY)
+    /// The shortcuts that are not as they were at first.
+    pub keys: Vec<KeySet> = []
     pub calm: bool = false
     /// What was last on screen is kept on disk, to be there at once the next time.
     pub past: bool = true
