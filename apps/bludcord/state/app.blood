@@ -199,8 +199,7 @@ pub enum Msg {
     PressKey(Shortcut)
     RecordKey(Shortcut)
     KeyGiven { key: ui.KeyIn, mods: ui.Mods }
-    FlipKey(Shortcut)
-    FlipKeys(bool)
+    ClearKey(Shortcut)
     ResetKeys
     /// The mouse takes hold of the drop, or lets it go.
     Pet(PetDo)

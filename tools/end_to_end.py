@@ -172,13 +172,6 @@ class Run:
         os.makedirs(self.home)
         if before:
             before(self.home)
-        if "key ctrl+k" in play or "key ctrl+f" in play:
-            # Shortcuts are off until they are turned on.
-            path = os.path.join(self.home, "config", "bludcord", "prefs.json")
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            prefs = json.load(open(path)) if os.path.exists(path) else {}
-            prefs["keys"] = {"quick": {"key": ord("k"), "mods": 8}, "search": {"key": ord("f"), "mods": 8}}
-            json.dump(prefs, open(path, "w"))
         extra = {"page": ["lose-script"], "bot": ["bot"], "keeper": ["keeper"], "voice": ["voice-messages"], "fresh": ["newer"], "asks": ["asks"], "voice-keys": ["calls"]}.get(name, [])
         server = subprocess.Popen([sys.executable, os.path.join(here, "fake_discord.py"), str(self.port), self.log] + extra)
         try:
@@ -1197,7 +1190,7 @@ def main():
             wait 500
             click 710 {footer}
             wait 450
-            click 599 349
+            click 595 549
             wait 300
             click 503 309
             wait 300
@@ -1214,10 +1207,10 @@ def main():
         remember()
         default = None
         custom = {"key": ord("j"), "mods": 9}
-        check("keybinds: off at first, records without toggling, also after a click beside the button, works in the composer and after restart",
-              kept == [(default, False), (custom, False), (custom, False), (custom, True), (custom, False)], kept)
-        check("keybinds: a switch turns one on, deafen refuses the keys of mute, takes others, and a held one works once",
-              keys[-1] == ({"mute": custom, "camera": {"key": ord("o"), "mods": 9}, "deafen": {"key": ord("\\"), "mods": 0}}, True), keys[-1])
+        check("keybinds: mute has keys from the start, others are recorded without toggling, also after a click beside the button, works in the composer and after restart",
+              kept == [(default, True), (custom, True), (custom, True), (custom, False), (custom, True)], kept)
+        check("keybinds: the cross takes the keys away, deafen refuses the keys of mute, takes others, and a held one works once",
+              keys[-1] == ({"mute": custom, "quick": False, "deafen": {"key": ord("\\"), "mods": 0}}, True), keys[-1])
 
     def voice_keys():
         def joins(lines):
@@ -1230,12 +1223,6 @@ def main():
             log = os.path.join(work.name, "voice-keys.log")
             lines = [json.loads(l) for l in open(log)]
             before_join.append((ears.get("muted"), ears.get("deaf"), len(joins(lines))))
-
-        def key_on(home):
-            folder = os.path.join(home, "config", "bludcord")
-            os.makedirs(folder)
-            with open(os.path.join(folder, "prefs.json"), "w") as f:
-                json.dump({"keys": {"deafen": {"key": ord("d"), "mods": 9}}}, f)
 
         r = Run("voice-keys", """
             wait 1600
@@ -1255,7 +1242,7 @@ def main():
             click 160 180
             wait 1000
             shot joined.png
-        """, token="test-token", before=key_on, controls=[(3.25, remember), (5.1, remember)])
+        """, token="test-token", controls=[(3.25, remember), (5.1, remember)])
         check("voice keys: the account mute button works before joining, and the deafen key also works there",
               before_join == [(True, False, 0), (True, True, 0)], before_join)
         calls = joins(r.lines)

@@ -17,7 +17,8 @@ pub fn Home.find() -> Home needs { std.sys.Env, std.sys.Fs, desk.Native } {
     Home { near, config: "${std.sys.config_dir() ?? "."}/bludcord", cache: "${std.sys.cache_dir() ?? "."}/bludcord", saves: desk.downloads_dir(), browsers, default_browser: desk.browser_default(), offscreen: std.sys.Env.var_non_empty("BLUDCORD_TEST_OFFSCREEN") is .Some(_) }
 }
 
-priv fn chord_json(k: KeySet) -> str { "{\"key\":${k.chord.key_code},\"mods\":${k.chord.mods}${if k.on { "" } else { ",\"off\":true" }}}" }
+/// `false` is for one whose keys were taken away.
+priv fn chord_json(k: KeySet) -> str { if k.chord is .Some(c) { "{\"key\":${c.key_code},\"mods\":${c.mods}}" } else { "false" } }
 
 pub fn prefs_json(p: Prefs) -> str {
     let keys = std.text.join(["\"${k.what.key()}\":${chord_json(k)}" for k in p.keys], ",")
@@ -61,7 +62,6 @@ priv fn ears_of(n: std.json.DocNode) -> Ears {
     e
 }
 
-/// One that two shortcuts would have while both are on, or that is none, is left out.
 priv fn read_chord(k: std.json.DocNode) -> Option<ui.KeyChord> {
     let code = jnum(k, "key")
     let mods = jnum(k, "mods")
@@ -70,11 +70,12 @@ priv fn read_chord(k: std.json.DocNode) -> Option<ui.KeyChord> {
     chord_of(chord_key(chord), chord_mods(chord))
 }
 
+/// Keys that cannot be a shortcut, or that were chosen for another one as well, are left out.
 priv fn Prefs.take_key(mut p: Prefs, what: Shortcut, k: std.json.DocNode) {
-    let .Some(valid) = read_chord(k) else { return }
-    let on = !(jget(k, "off") is .Some(off) && off.as_bool() == .Some(true))
-    if on && p.has_chord(valid) is .Some(_) { return }
-    p.keys.push(KeySet { what, chord: valid, on })
+    if k.as_bool() is .Some(false) { p.keys.push(KeySet { what, chord: .None }); return }
+    let chord = read_chord(k)
+    if chord is .None || p.keys.any({ other => other.chord == chord }) { return }
+    p.keys.push(KeySet { what, chord })
 }
 
 pub fn prefs_of(text: str) -> Prefs {
@@ -118,9 +119,9 @@ pub fn prefs_of(text: str) -> Prefs {
     jeach(n, "handy_stickers") { k => if p.handy_stickers.len() < HANDY_STICKERS { p.handy_stickers.push(sticker_of(k)) } }
     if jget(n, "keys") is .Some(all) {
         for what in SHORTCUTS { if jget(all, what.key()) is .Some(k) { p.take_key(what, k) } }
-    } else if jget(n, "mute_key") is .Some(k) && read_chord(k) is .Some(chord) && chord != Shortcut.Mute.first() {
-        // Keep the old choice. Background listening starts only when the shortcut is turned on.
-        p.keys.push(KeySet { what: .Mute, chord, on: false })
+    } else if jget(n, "mute_key") is .Some(k) && read_chord(k) != Shortcut.Mute.first() {
+        // Until 0.3.3 only mute could be changed, and its keys were written down even when nobody had chosen them.
+        p.take_key(.Mute, k)
     }
     if jget(n, "ears") is .Some(e) { p.ears = ears_of(e) }
     if jget(n, "last") is .Some(m) {

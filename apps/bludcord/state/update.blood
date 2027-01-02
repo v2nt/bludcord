@@ -505,8 +505,7 @@ pub fn App.update(mut a: App, move m: Msg) -> bool needs { Meter } {
         .PressKey(what) => if what is .Emoji | .Gifs | .Stickers { if !a.chain.desk.on { a.chain.last = false }; a.press_key(what) } else { a.press_key(what) }
         .RecordKey(what) => { a.over = .Keybinds { recording: .Some(what) }; a.wish(.FocusField) }
         .KeyGiven { key, mods } => if a.over is .Keybinds { recording: .Some(what) } { a.record_key(what, key, mods) }
-        .FlipKey(what) => a.flip_key(what)
-        .FlipKeys(on) => a.flip_keys(on)
+        .ClearKey(what) => a.clear_key(what)
         .ResetKeys => { a.prefs.keys.clear(); a.over = .Keybinds { recording: .None }; a.wish(.Save) }
         .Settings => { a.over = if a.over is .Settings { Over.None } else { Over.Settings }; a.slides[Pane.Settings.ix()] = 0.0 }
         .Fold => a.fold()

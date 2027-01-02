@@ -173,9 +173,8 @@ else speaks meanwhile. The bell says whether they are pinged. Escape closes the 
 
 ## Keys
 
-Turn on the shortcuts below in **Settings → Keybinds**, individually or all at once. You can give them other keys there,
-including a backslash on its own. Use Cmd in place of Ctrl on macOS. They work while bludcord is focused. On Windows,
-those for calls, from mute to decline, also work while another program is in front.
+**Settings → Keybinds** gives the shortcuts below other keys, including a backslash on its own; the cross takes the keys away,
+and **Reset all** brings back these:
 
 | | |
 |---|---|
@@ -184,11 +183,14 @@ those for calls, from mute to decline, also work while another program is in fro
 | Ctrl+G, Ctrl+S, Ctrl+E | GIFs, stickers, emoji; what you looked for in one goes along to the next |
 | Ctrl+L | put the list of channels away, or back |
 | Ctrl+Shift+M, Ctrl+Shift+D | mute; hear nothing |
-| Ctrl+Shift+O, Ctrl+Shift+E, Ctrl+Shift+H | in a call: the camera; share a screen; leave |
-| Ctrl+Shift+A, Ctrl+Shift+N | when someone calls: answer; decline |
-| Ctrl+Shift+L, Ctrl+P | the list of members; pinned messages |
+| not set | in a call: the camera; share a screen; leave |
+| not set | when someone calls: answer; decline |
+| not set | the list of members; pinned messages |
 
-These always work.
+They work while bludcord is focused. On Windows, keys you choose yourself for mute, deafen and the other shortcuts for calls
+also work while another program is in front.
+
+These are always the same.
 
 | | |
 |---|---|

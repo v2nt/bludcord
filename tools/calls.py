@@ -48,7 +48,7 @@ def share(path, colour, box=None):
 class Run:
     """One run of the program with servers of its own. `told` answers what it says to the gateway."""
 
-    def __init__(self, name, play, told=None, media=None, ears=None, dave=1, keys=None):
+    def __init__(self, name, play, told=None, media=None, ears=None, dave=1):
         self.name, self.checks = name, []
         self.port, self.log = free_port(), os.path.join(work.name, f"{name}.log")
         self.home = os.path.join(work.name, name)
@@ -61,8 +61,6 @@ class Run:
         self.heard = os.path.join(self.home, "heard.f32")
         open(self.heard, "wb").close()
         prefs = {"ears": {"input": "tone:440", "output": "raw:" + self.heard, "gate": 1, "clean": False, "echo": False, **(ears or {})}}
-        if keys:
-            prefs["keys"] = keys
         if WINDOWS:
             prefs["notify"] = False
         json.dump(prefs, open(os.path.join(self.home, "config", "bludcord", "prefs.json"), "w"))
@@ -275,7 +273,7 @@ def voice():
         click 785 358
         wait 700
         shot 5.png
-    """, told, keys={"mute": {"key": ord("m"), "mods": 9}}).go(during)
+    """, told).go(during)
     return r
 
 
